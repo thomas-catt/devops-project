@@ -38,7 +38,7 @@ jobs:
         run: npx prettier --check "**/*.{js,json,md,yml}"
 
       - name: Dockerfile lint (Hadolint)
-        uses: hadolint/hadolint-action@v3.1.0
+        uses: hadolint/hadolint-action@v3.5.0
         with:
           dockerfile: api/Dockerfile
 
