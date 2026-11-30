@@ -1,0 +1,34 @@
+{
+  "widgets": [
+    {
+      "type": "metric",
+      "properties": {
+        "title": "ALB 5XX errors",
+        "metrics": [["AWS/ApplicationELB", "HTTPCode_Target_5XX_Count"]],
+        "stat": "Sum",
+        "period": 60,
+        "region": "us-east-1"
+      }
+    },
+    {
+      "type": "metric",
+      "properties": {
+        "title": "Healthy hosts",
+        "metrics": [["AWS/ApplicationELB", "HealthyHostCount"]],
+        "stat": "Average",
+        "period": 60,
+        "region": "us-east-1"
+      }
+    },
+    {
+      "type": "metric",
+      "properties": {
+        "title": "ASG average CPU",
+        "metrics": [["AWS/EC2", "CPUUtilization"]],
+        "stat": "Average",
+        "period": 60,
+        "region": "us-east-1"
+      }
+    }
+  ]
+}
