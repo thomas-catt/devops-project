@@ -1,0 +1,18 @@
+{
+  "name": "task-tracker-frontend",
+  "version": "0.1.0",
+  "description": "Frontend for the DevSecOps Task Tracker",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "lint": "eslint ."
+  },
+  "dependencies": {
+    "express": "^4.19.2"
+  },
+  "devDependencies": {
+    "eslint": "^8.57.0"
+  },
+  "license": "MIT"
+}

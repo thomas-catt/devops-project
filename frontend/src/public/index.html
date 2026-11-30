@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Task Tracker</title>
+    <style>
+      body { font-family: system-ui, sans-serif; max-width: 640px; margin: 3rem auto; padding: 0 1rem; }
+      h1 { font-size: 1.5rem; }
+      li { margin: 0.25rem 0; }
+    </style>
+  </head>
+  <body>
+    <h1>DevSecOps Task Tracker</h1>
+    <form id="new-task">
+      <input id="title" placeholder="New task..." required />
+      <button type="submit">Add</button>
+    </form>
+    <ul id="tasks"></ul>
+    <script src="/config.js"></script>
+    <script>
+      const list = document.getElementById("tasks");
+      async function load() {
+        const res = await fetch(window.API_URL + "/tasks");
+        const tasks = await res.json();
+        list.innerHTML = tasks.map((t) => "<li>" + t.title + "</li>").join("");
+      }
+      document.getElementById("new-task").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const title = document.getElementById("title").value;
+        await fetch(window.API_URL + "/tasks", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ title }),
+        });
+        e.target.reset();
+        load();
+      });
+      load();
+    </script>
+  </body>
+</html>
