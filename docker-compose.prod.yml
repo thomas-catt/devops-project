@@ -1,0 +1,27 @@
+# Production overlay. Images come from ECR instead of being built locally.
+# Usage on an EC2 instance:
+#   docker compose -f docker-compose.prod.yml up -d
+services:
+  api:
+    image: ${ECR_REGISTRY}/task-tracker-api:${IMAGE_TAG:-latest}
+    restart: always
+    environment:
+      PORT: 4000
+      POSTGRES_HOST: ${POSTGRES_HOST}
+      POSTGRES_PORT: ${POSTGRES_PORT:-5432}
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "4000:4000"
+
+  frontend:
+    image: ${ECR_REGISTRY}/task-tracker-frontend:${IMAGE_TAG:-latest}
+    restart: always
+    environment:
+      PORT: 3000
+      API_URL: ${API_URL}
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api
