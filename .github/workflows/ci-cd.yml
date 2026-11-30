@@ -1,0 +1,98 @@
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  id-token: write # for AWS OIDC
+
+jobs:
+  quality:
+    name: Quality & Security Gates
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Secret detection (Gitleaks)
+        uses: gitleaks/gitleaks-action@v2
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install
+        run: |
+          (cd api && npm install)
+          (cd frontend && npm install)
+
+      - name: Lint (ESLint)
+        run: (cd api && npm run lint) && (cd frontend && npm run lint)
+
+      - name: Format check (Prettier)
+        run: npx prettier --check "**/*.{js,json,md,yml}"
+
+      - name: Dockerfile lint (Hadolint)
+        uses: hadolint/hadolint-action@v3.1.0
+        with:
+          dockerfile: api/Dockerfile
+
+      - name: Test (Jest)
+        run: (cd api && npm test)
+
+      - name: Dependency scan (Snyk)
+        uses: snyk/actions/node@master
+        continue-on-error: true
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+
+  build-and-deploy:
+    name: Build, Scan, Push & Deploy
+    needs: quality
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Login to Amazon ECR
+        id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build images
+        run: |
+          docker build -t api:${{ github.sha }} ./api
+          docker build -t frontend:${{ github.sha }} ./frontend
+
+      - name: Scan images (Trivy)
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: api:${{ github.sha }}
+          exit-code: "0" # set to "1" to block on findings
+
+      - name: Push to ECR
+        run: |
+          REG=${{ steps.ecr.outputs.registry }}
+          for svc in api frontend; do
+            docker tag $svc:${{ github.sha }} $REG/task-tracker-$svc:${{ github.sha }}
+            docker push $REG/task-tracker-$svc:${{ github.sha }}
+          done
+
+      - name: Deploy (ASG instance refresh)
+        run: |
+          aws autoscaling start-instance-refresh \
+            --auto-scaling-group-name task-tracker-asg \
+            --preferences MinHealthyPercentage=50
+
+      - name: Smoke test
+        run: bash scripts/smoke-test.sh "${{ vars.APP_URL }}" "${{ vars.API_URL }}"
